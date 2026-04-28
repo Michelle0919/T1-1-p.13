@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Statement or Question Game</title>
+<style>
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        user-select: none;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        color: #333;
+    }
+
+    #app {
+        width: 100%;
+        max-width: 1920px;
+        height: 100%;
+        max-height: 1080px;
+        position: relative;
+        background: rgba(255, 255, 255, 0.4);
+        box-shadow: 0 0 30px rgba(0,0,0,0.1);
+        display: flex;
+        flex-direction: column;
+    }
+
+    .screen {
+        display: none;
+        width: 100%;
+        height: 100%;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        position: absolute;
+        top: 0;
+        left: 0;
+    }
+
+    .screen.active {
+        display: flex;
+        animation: fadeIn 0.5s ease-in;
+    }
+
+    /* Start Screen */
+    .title {
+        font-size: 5rem;
+        font-weight: 900;
+        color: #6a11cb;
+        text-shadow: 4px 4px 0px #fff, 6px 6px 0px rgba(0,0,0,0.2);
+        margin-bottom: 20px;
+        text-align: center;
+    }
+
+    .subtitle {
+        font-size: 2.5rem;
+        color: #2575fc;
+        margin-bottom: 50px;
+        font-weight: bold;
+    }
+
+    .btn {
+        padding: 20px 50px;
+        font-size: 2.5rem;
+        font-weight: bold;
+        color: white;
+        background: linear-gradient(45deg, #ff416c, #ff4b2b);
+        border: none;
+        border-radius: 50px;
+        cursor: pointer;
+        box-shadow: 0 10px 20px rgba(255, 65, 108, 0.4);
+        transition: all 0.2s ease;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+    }
+
+    .btn:hover {
+        transform: translateY(-5px) scale(1.05);
+        box-shadow: 0 15px 25px rgba(255, 65, 108, 0.6);
+    }
+
+    .btn:active {
+        transform: translateY(2px) scale(0.95);
+    }
+
+    /* HUD */
+    .hud {
+        position: absolute;
+        top: 20px;
+        left: 0;
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        padding: 0 50px;
+        font-size: 2.5rem;
+        font-weight: 900;
+        z-index: 10;
+    }
+
+    .hud-item {
+        background: white;
+        padding: 10px 30px;
+        border-radius: 20px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        border: 4px solid #fff;
+    }
+
+    .level-box { color: #2575fc; border-color: #2575fc; }
+    .score-box { color: #4caf50; border-color: #4caf50; }
+    .combo-box { color: #ff9800; border-color: #ff9800; }
+
+    /* Timer */
+    .timer-container {
+        position: absolute;
+        top: 120px;
+        width: 150px;
+        height: 150px;
+        background: white;
+        border-radius: 50%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 4rem;
+        font-weight: bold;
+        color: #333;
+        box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+        border: 8px solid #4caf50;
+        transition: all 0.3s ease;
+    }
+
+    .timer-container.urgent {
+        border-color: #f44336;
+        color: #f44336;
+        animation: pulse 0.8s infinite;
+    }
+
+    /* Game Area */
+    .game-content {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin-top: 150px;
+        width: 80%;
+    }
+
+    .question-box {
+        font-size: 3rem;
+        font-weight: bold;
+        color: #333;
+        background: white;
+        padding: 30px 80px;
+        border-radius: 30px;
+        box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+        margin-bottom: 60px;
+        text-align: center;
+        width: 100%;
+        border-bottom: 8px solid #e0e0e0;
+        animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        cursor: pointer;
+        transition: transform 0.2s;
+    }
+    
+    .question-box:hover {
+        transform: scale(1.02);
+        box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+    }
+    
+    .audio-icon {
+        font-size: 6rem;
+        display: block;
+        margin-bottom: 10px;
+    }
+
+    .options {
+        display: flex;
+        gap: 40px;
+        width: 100%;
+        justify-content: center;
+    }
+
+    .option-btn {
+        flex: 1;
+        max-width: 400px;
+        padding: 40px 20px;
+        font-size: 3.5rem;
+        font-weight: bold;
+        border-radius: 30px;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+        color: white;
+    }
+
+    .option-statement {
+        background: linear-gradient(135deg, #36D1DC 0%, #5B86E5 100%);
+        border-bottom: 8px solid #2a6fb3;
+    }
+
+    .option-question {
+        background: linear-gradient(135deg, #FF9A9E 0%, #FECFEF 99%, #FECFEF 100%);
+        color: #d81b60;
+        border-bottom: 8px solid #c2185b;
+    }
+
+    .option-btn:hover {
+        transform: translateY(-5px) scale(1.05);
+    }
+
+    .option-btn:active {
+        transform: translateY(5px);
+        border-bottom-width: 2px;
+    }
+
+    .option-btn:disabled {
+        cursor: not-allowed;
+        transform: none;
+        opacity: 0.8;
+    }
+
+    /* Feedback & Next Button */
+    .feedback-overlay {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 6rem;
+        font-weight: 900;
+        text-shadow: 3px 3px 10px rgba(0,0,0,0.3);
+        display: none;
+        z-index: 100;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    .streak-anim {
+        animation: streakEffect 1s infinite alternate;
+    }
+
+    .next-btn {
+        margin-top: 40px;
+        background: #9c27b0;
+        border-bottom: 8px solid #7b1fa2;
+        display: none;
+        animation: popIn 0.3s ease;
+    }
+
+    /* Animations */
+    @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+
+    @keyframes popIn {
+        0% { transform: scale(0.5); opacity: 0; }
+        100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes pulse {
+        0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(244, 67, 54, 0.7); }
+        70% { transform: scale(1.1); box-shadow: 0 0 0 30px rgba(244, 67, 54, 0); }
+        100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(244, 67, 54, 0); }
+    }
+
+    @keyframes streakEffect {
+        0% { color: #ffeb3b; transform: translate(-50%, -50%) scale(1) rotate(-3deg); text-shadow: 0 0 20px #ff9800; }
+        100% { color: #ff9800; transform: translate(-50%, -50%) scale(1.2) rotate(3deg); text-shadow: 0 0 40px #ffeb3b; }
+    }
+
+</style>
+</head>
+<body>
+
+<div id="app">
+    <div id="start-screen" class="screen active">
+        <h1 class="title">Statement or Question?</h1>
+        <h2 class="subtitle">Listen carefully! Does it go UP ↗ or DOWN ↘ ?</h2>
+        <button class="btn" onclick="startGame()">Start Game</button>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <div class="hud">
+            <div class="hud-item level-box">Level: <span id="level-display">1</span></div>
+            <div class="hud-item combo-box">Combo: <span id="combo-display">0</span></div>
+            <div class="hud-item score-box">Score: <span id="score-display">0</span></div>
+        </div>
+
+        <div class="timer-container" id="timer">20</div>
+
+        <div class="game-content">
+            <div class="question-box" id="question-text" onclick="replayAudio()" title="Click to replay audio">
+                <span class="audio-icon">🔊</span>
+                Listen carefully...<br>
+                <span style="font-size: 1.5rem; color: #666;">(Click here to replay)</span>
+            </div>
+            <div class="options">
+                <button class="option-btn option-statement" onclick="checkAnswer('Statement')" id="btn-statement">Statement (.)</button>
+                <button class="option-btn option-question" onclick="checkAnswer('Question')" id="btn-question">Question (?)</button>
+            </div>
+            <button class="btn next-btn" id="next-btn" onclick="nextMission()">Next Mission</button>
+        </div>
+
+        <div id="feedback-msg" class="feedback-overlay"></div>
+    </div>
+
+    <div id="end-screen" class="screen">
+        <h1 class="title" style="font-size: 6rem; color: #4caf50;">Mission Complete!</h1>
+        <h2 class="subtitle" style="font-size: 4rem; color: #333;">Final Score: <span id="final-score">0</span></h2>
+        <button class="btn" onclick="resetGame()">Play Again</button>
+    </div>
+</div>
+
+<script>
+    // --- Data & State ---
+    const rawQuestions = [
+        { text: "This is Luis.", type: "Statement" },
+        { text: "This is Luis?", type: "Question" },
+        { text: "My seat number is 5.", type: "Statement" },
+        { text: "My seat is number 5?", type: "Question" },
+        { text: "You are from California.", type: "Statement" },
+        { text: "You are from California?", type: "Question" },
+        { text: "The sky is blue.", type: "Statement" },
+        { text: "The sky is blue?", type: "Question" },
+        { text: "She is a doctor.", type: "Statement" },
+        { text: "She is a doctor?", type: "Question" },
+        { text: "We are ready.", type: "Statement" },
+        { text: "We are ready?", type: "Question" },
+        { text: "They like apples.", type: "Statement" },
+        { text: "They like apples?", type: "Question" },
+        { text: "He has a dog.", type: "Statement" },
+        { text: "He has a dog?", type: "Question" }
+    ];
+
+    let questions = [];
+    let currentLevel = 1;
+    let score = 0;
+    let combo = 0;
+    let questionIndex = 0;
+    let timeLeft = 0;
+    let timerInterval = null;
+    let isAnswering = false;
+
+    // --- DOM Elements ---
+    const screens = {
+        start: document.getElementById('start-screen'),
+        game: document.getElementById('game-screen'),
+        end: document.getElementById('end-screen')
+    };
+    
+    const ui = {
+        level: document.getElementById('level-display'),
+        score: document.getElementById('score-display'),
+        combo: document.getElementById('combo-display'),
+        timer: document.getElementById('timer'),
+        question: document.getElementById('question-text'),
+        btnStatement: document.getElementById('btn-statement'),
+        btnQuestion: document.getElementById('btn-question'),
+        nextBtn: document.getElementById('next-btn'),
+        feedback: document.getElementById('feedback-msg'),
+        finalScore: document.getElementById('final-score')
+    };
+
+    // --- Utility Functions ---
+    function shuffle(array) {
+        let currentIndex = array.length, randomIndex;
+        while (currentIndex !== 0) {
+            randomIndex = Math.floor(Math.random() * currentIndex);
+            currentIndex--;
+            [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+        }
+        return array;
+    }
+
+    function switchScreen(screenName) {
+        Object.values(screens).forEach(s => s.classList.remove('active'));
+        screens[screenName].classList.add('active');
+    }
+
+    function speak(text, rate = 0.9) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'en-US';
+        utterance.rate = rate;
+        utterance.pitch = 1.1; // Slightly higher pitch for kids
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function getLevelTime(level) {
+        if (level === 1) return 20;
+        if (level === 2) return 18;
+        if (level === 3) return 16;
+        return 12; // Level 4
+    }
+
+    function updateHUD() {
+        ui.level.innerText = currentLevel;
+        ui.score.innerText = score;
+        ui.combo.innerText = combo;
+    }
+    
+    function replayAudio() {
+        if (!isAnswering && questions[questionIndex]) {
+            speak(questions[questionIndex].text, 0.8);
+        }
+    }
+
+    // --- Game Logic ---
+    function startGame() {
+        // Initialize Speech API on first user interaction
+        speak("Let's go!");
+        
+        questions = shuffle([...rawQuestions]).slice(0, 16); // Ensure 16 questions for 4 levels
+        currentLevel = 1;
+        score = 0;
+        combo = 0;
+        questionIndex = 0;
+        
+        updateHUD();
+        switchScreen('game');
+        setTimeout(loadQuestion, 1000);
+    }
+
+    function loadQuestion() {
+        isAnswering = false;
+        ui.btnStatement.disabled = false;
+        ui.btnQuestion.disabled = false;
+        ui.nextBtn.style.display = 'none';
+        ui.feedback.style.display = 'none';
+        ui.feedback.className = 'feedback-overlay';
+        
+        // Remove popIn animation and trigger reflow to restart it
+        ui.question.classList.remove('popIn');
+        void ui.question.offsetWidth; 
+        ui.question.style.animation = 'none';
+        setTimeout(() => ui.question.style.animation = 'popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275)', 10);
+
+        currentLevel = Math.ceil((questionIndex + 1) / 4);
+        if (currentLevel > 4) currentLevel = 4;
+        updateHUD();
+
+        const currentQ = questions[questionIndex];
+        // The text is intentionally not displayed, relying on audio
+        
+        timeLeft = getLevelTime(currentLevel);
+        ui.timer.innerText = timeLeft;
+        ui.timer.classList.remove('urgent');
+
+        speak(currentQ.text, 0.8);
+
+        clearInterval(timerInterval);
+        timerInterval = setInterval(updateTimer, 1000);
+    }
+
+    function updateTimer() {
+        timeLeft--;
+        ui.timer.innerText = timeLeft;
+
+        if (timeLeft <= 5 && timeLeft > 0) {
+            ui.timer.classList.add('urgent');
+        }
+
+        if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            handleTimeUp();
+        }
+    }
+
+    function handleTimeUp() {
+        if (isAnswering) return;
+        isAnswering = true;
+        disableOptions();
+        
+        combo = 0;
+        updateHUD();
+        
+        const ans = questions[questionIndex].type;
+        const ansSentence = questions[questionIndex].text;
+        showFeedback(`Time's up!<br>Answer: ${ans}`, "#f44336", false);
+        speak(`Time's up! Answer: ${ansSentence}`);
+    }
+
+    function checkAnswer(selectedType) {
+        if (isAnswering) return;
+        isAnswering = true;
+        clearInterval(timerInterval);
+        disableOptions();
+
+        const correctAnswer = questions[questionIndex].type;
+        const correctSentence = questions[questionIndex].text;
+        const isCorrect = selectedType === correctAnswer;
+
+        if (isCorrect) {
+            score += 10;
+            combo++;
+            
+            if (combo >= 3 && combo % 3 === 0) {
+                score += 20;
+                showFeedback("Power Streak!<br>+30", "#ffeb3b", true);
+                speak("Power Streak!");
+            } else {
+                const words = ["Great!", "Awesome!", "Excellent!"];
+                const word = words[Math.floor(Math.random() * words.length)];
+                showFeedback(`${word}<br>+10`, "#4caf50", false);
+                speak(word);
+            }
+        } else {
+            combo = 0;
+            showFeedback(`Wrong!<br>Answer: ${correctAnswer}`, "#f44336", false);
+            speak(`Wrong! Answer: ${correctSentence}`);
+        }
+        
+        updateHUD();
+    }
+
+    function disableOptions() {
+        ui.btnStatement.disabled = true;
+        ui.btnQuestion.disabled = true;
+    }
+
+    function showFeedback(htmlMessage, color, isStreak) {
+        ui.feedback.innerHTML = htmlMessage;
+        ui.feedback.style.color = color;
+        ui.feedback.style.display = 'block';
+        
+        if (isStreak) {
+            ui.feedback.classList.add('streak-anim');
+        }
+
+        setTimeout(() => {
+            ui.nextBtn.style.display = 'block';
+        }, 1000);
+    }
+
+    function nextMission() {
+        questionIndex++;
+        if (questionIndex >= 16) {
+            endGame();
+        } else {
+            loadQuestion();
+        }
+    }
+
+    function endGame() {
+        ui.finalScore.innerText = score;
+        switchScreen('end');
+        speak(`Mission Complete! Your final score is ${score}.`);
+    }
+
+    function resetGame() {
+        startGame();
+    }
+</script>
+</body>
+</html>
